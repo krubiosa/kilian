@@ -1,0 +1,1426 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SPMI — Sintetitzador Programable de Mescles Intel·ligents</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #060a10;
+    --surface: #0d1520;
+    --surface2: #111d2e;
+    --accent: #00e5ff;
+    --accent2: #7b2fff;
+    --accent3: #00ff9d;
+    --warn: #ff6b35;
+    --text: #e8f4f8;
+    --muted: #6b8fa8;
+    --border: rgba(0,229,255,0.15);
+    --glow: 0 0 30px rgba(0,229,255,0.2);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Space Mono', monospace;
+    background: var(--bg);
+    color: var(--text);
+    overflow-x: hidden;
+    line-height: 1.6;
+  }
+
+  /* ── NOISE OVERLAY ── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 9999;
+    opacity: 0.5;
+  }
+
+  /* ── NAV ── */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    padding: 1rem 3rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: rgba(6,10,16,0.85);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .nav-logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 1.1rem;
+    letter-spacing: 0.15em;
+    color: var(--accent);
+  }
+
+  .nav-links {
+    display: flex;
+    gap: 2rem;
+    list-style: none;
+  }
+
+  .nav-links a {
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    transition: color 0.2s;
+  }
+
+  .nav-links a:hover { color: var(--accent); }
+
+  /* ── HERO ── */
+  .hero {
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    position: relative;
+    overflow: hidden;
+    padding: 8rem 3rem 4rem;
+    text-align: center;
+  }
+
+  .hero-grid {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,229,255,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,255,0.04) 1px, transparent 1px);
+    background-size: 60px 60px;
+    animation: gridMove 20s linear infinite;
+  }
+
+  @keyframes gridMove {
+    from { background-position: 0 0; }
+    to { background-position: 60px 60px; }
+  }
+
+  .hero-orb {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(80px);
+    animation: pulse 6s ease-in-out infinite;
+  }
+
+  .orb1 {
+    width: 500px; height: 500px;
+    background: radial-gradient(circle, rgba(0,229,255,0.15), transparent);
+    top: -100px; left: -100px;
+  }
+
+  .orb2 {
+    width: 400px; height: 400px;
+    background: radial-gradient(circle, rgba(123,47,255,0.2), transparent);
+    bottom: -50px; right: -50px;
+    animation-delay: 3s;
+  }
+
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); opacity: 0.6; }
+    50% { transform: scale(1.1); opacity: 1; }
+  }
+
+  .hero-content { position: relative; z-index: 2; max-width: 900px; }
+
+  .hero-badge {
+    display: inline-block;
+    padding: 0.35rem 1rem;
+    border: 1px solid var(--accent);
+    border-radius: 100px;
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 2rem;
+    animation: fadeUp 0.8s ease both;
+  }
+
+  .hero h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(2.8rem, 7vw, 6rem);
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    animation: fadeUp 0.8s 0.1s ease both;
+    margin-bottom: 0.5rem;
+  }
+
+  .hero h1 span {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .hero-sub {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(1rem, 2vw, 1.3rem);
+    color: var(--muted);
+    margin: 1.5rem 0 2.5rem;
+    animation: fadeUp 0.8s 0.2s ease both;
+    font-weight: 400;
+  }
+
+  .hero-desc {
+    font-size: 0.82rem;
+    color: var(--muted);
+    max-width: 650px;
+    margin: 0 auto 3rem;
+    animation: fadeUp 0.8s 0.3s ease both;
+    line-height: 1.8;
+  }
+
+  .hero-ctas {
+    display: flex;
+    gap: 1rem;
+    justify-content: center;
+    flex-wrap: wrap;
+    animation: fadeUp 0.8s 0.4s ease both;
+  }
+
+  .btn-primary {
+    padding: 0.85rem 2rem;
+    background: var(--accent);
+    color: var(--bg);
+    border: none;
+    border-radius: 4px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.85rem;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    text-decoration: none;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+
+  .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 30px rgba(0,229,255,0.4);
+  }
+
+  .btn-outline {
+    padding: 0.85rem 2rem;
+    background: transparent;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 600;
+    font-size: 0.85rem;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    text-decoration: none;
+    transition: border-color 0.2s, color 0.2s;
+  }
+
+  .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+
+  .hero-stats {
+    display: flex;
+    gap: 3rem;
+    justify-content: center;
+    margin-top: 4rem;
+    flex-wrap: wrap;
+    animation: fadeUp 0.8s 0.5s ease both;
+  }
+
+  .stat {
+    text-align: center;
+  }
+
+  .stat-val {
+    font-family: 'Syne', sans-serif;
+    font-size: 2rem;
+    font-weight: 800;
+    color: var(--accent);
+    line-height: 1;
+  }
+
+  .stat-label {
+    font-size: 0.65rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-top: 0.4rem;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── SECTIONS ── */
+  section {
+    padding: 6rem 3rem;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  .section-label {
+    font-size: 0.65rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 1rem;
+  }
+
+  .section-title {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(1.8rem, 4vw, 3rem);
+    font-weight: 800;
+    line-height: 1.1;
+    margin-bottom: 1.5rem;
+  }
+
+  .section-body {
+    font-size: 0.85rem;
+    color: var(--muted);
+    max-width: 700px;
+    line-height: 1.9;
+  }
+
+  .divider {
+    width: 100%;
+    height: 1px;
+    background: var(--border);
+    margin: 0 3rem;
+    max-width: calc(1200px - 6rem);
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  /* ── MACHINE DIAGRAM ── */
+  .machine-section {
+    padding: 6rem 3rem;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  .machine-diagram {
+    margin-top: 3rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 3rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .machine-diagram::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent), var(--accent2), transparent);
+  }
+
+  .machine-flow {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr auto 1fr auto 1fr;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .flow-node {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1.5rem 1rem;
+    text-align: center;
+    position: relative;
+    transition: border-color 0.3s, transform 0.3s;
+    cursor: default;
+  }
+
+  .flow-node:hover {
+    border-color: var(--accent);
+    transform: translateY(-4px);
+    box-shadow: var(--glow);
+  }
+
+  .flow-node.active { border-color: var(--accent3); }
+
+  .flow-icon {
+    font-size: 2rem;
+    margin-bottom: 0.75rem;
+    display: block;
+  }
+
+  .flow-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    color: var(--text);
+    margin-bottom: 0.4rem;
+  }
+
+  .flow-desc {
+    font-size: 0.62rem;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  .flow-arrow {
+    color: var(--accent);
+    font-size: 1.5rem;
+    text-align: center;
+    animation: arrowPulse 1.5s ease-in-out infinite;
+  }
+
+  @keyframes arrowPulse {
+    0%, 100% { opacity: 0.4; }
+    50% { opacity: 1; }
+  }
+
+  /* ── FEATURES GRID ── */
+  .features-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 1.5rem;
+    margin-top: 3rem;
+  }
+
+  .feature-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 2rem;
+    transition: border-color 0.3s, transform 0.3s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .feature-card::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    transform: scaleX(0);
+    transition: transform 0.3s;
+    transform-origin: left;
+  }
+
+  .feature-card:hover {
+    border-color: rgba(0,229,255,0.3);
+    transform: translateY(-4px);
+  }
+
+  .feature-card:hover::after { transform: scaleX(1); }
+
+  .feature-num {
+    font-family: 'Syne', sans-serif;
+    font-size: 3rem;
+    font-weight: 800;
+    color: rgba(0,229,255,0.08);
+    line-height: 1;
+    margin-bottom: 0.5rem;
+  }
+
+  .feature-icon { font-size: 1.5rem; margin-bottom: 1rem; display: block; }
+
+  .feature-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    margin-bottom: 0.75rem;
+    color: var(--text);
+  }
+
+  .feature-text {
+    font-size: 0.78rem;
+    color: var(--muted);
+    line-height: 1.8;
+  }
+
+  /* ── SPECS TABLE ── */
+  .specs-section {
+    padding: 6rem 3rem;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  .specs-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem;
+    margin-top: 3rem;
+  }
+
+  .specs-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+
+  .specs-header {
+    padding: 1rem 1.5rem;
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+    font-family: 'Syne', sans-serif;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .specs-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.85rem 1.5rem;
+    border-bottom: 1px solid rgba(0,229,255,0.05);
+    transition: background 0.2s;
+  }
+
+  .specs-row:last-child { border-bottom: none; }
+  .specs-row:hover { background: rgba(0,229,255,0.04); }
+
+  .specs-key {
+    font-size: 0.72rem;
+    color: var(--muted);
+    letter-spacing: 0.05em;
+  }
+
+  .specs-val {
+    font-size: 0.72rem;
+    color: var(--accent3);
+    font-weight: 700;
+    text-align: right;
+  }
+
+  /* ── SENSOR MONITOR ── */
+  .monitor-section {
+    padding: 6rem 3rem;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .monitor-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  .monitor-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1rem;
+    margin-top: 3rem;
+  }
+
+  .sensor-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1.5rem;
+    text-align: center;
+  }
+
+  .sensor-label {
+    font-size: 0.62rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 0.75rem;
+  }
+
+  .sensor-value {
+    font-family: 'Syne', sans-serif;
+    font-size: 2rem;
+    font-weight: 800;
+    color: var(--accent);
+    margin-bottom: 0.25rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .sensor-unit {
+    font-size: 0.65rem;
+    color: var(--muted);
+  }
+
+  .sensor-bar {
+    margin-top: 1rem;
+    height: 3px;
+    background: rgba(0,229,255,0.1);
+    border-radius: 100px;
+    overflow: hidden;
+  }
+
+  .sensor-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 100px;
+    animation: barFill 3s ease-in-out infinite alternate;
+  }
+
+  @keyframes barFill { from { opacity: 0.6; } to { opacity: 1; } }
+
+  .sensor-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    margin-top: 0.5rem;
+    font-size: 0.6rem;
+    letter-spacing: 0.1em;
+    color: var(--accent3);
+  }
+
+  .status-dot {
+    width: 5px; height: 5px;
+    border-radius: 50%;
+    background: var(--accent3);
+    animation: blink 1s ease infinite;
+  }
+
+  @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.2; } }
+
+  /* ── APPLICATIONS ── */
+  .apps-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1rem;
+    margin-top: 3rem;
+  }
+
+  .app-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 2rem;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 1.5rem;
+    align-items: start;
+    transition: border-color 0.3s;
+  }
+
+  .app-card:hover { border-color: rgba(0,229,255,0.3); }
+
+  .app-emoji { font-size: 2.5rem; line-height: 1; }
+
+  .app-industry {
+    font-family: 'Syne', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+  }
+
+  .app-desc {
+    font-size: 0.75rem;
+    color: var(--muted);
+    line-height: 1.7;
+  }
+
+  /* ── COMPARISON ── */
+  .comparison-table {
+    margin-top: 3rem;
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.78rem;
+  }
+
+  .comparison-table th {
+    padding: 1rem 1.5rem;
+    text-align: left;
+    font-family: 'Syne', sans-serif;
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+    color: var(--accent);
+  }
+
+  .comparison-table td {
+    padding: 0.85rem 1.5rem;
+    border-bottom: 1px solid rgba(0,229,255,0.05);
+    color: var(--muted);
+    vertical-align: top;
+  }
+
+  .comparison-table tr:hover td { background: rgba(0,229,255,0.03); }
+
+  .comparison-table .col-spmi {
+    color: var(--accent3);
+    font-weight: 700;
+  }
+
+  .check { color: var(--accent3); }
+  .cross { color: var(--warn); }
+
+  /* ── ROADMAP ── */
+  .roadmap {
+    margin-top: 3rem;
+    position: relative;
+  }
+
+  .roadmap::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 0; bottom: 0;
+    width: 1px;
+    background: var(--border);
+    transform: translateX(-50%);
+  }
+
+  .roadmap-item {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 2rem;
+    margin-bottom: 2rem;
+    align-items: start;
+  }
+
+  .roadmap-item:nth-child(even) .roadmap-left { order: 3; }
+  .roadmap-item:nth-child(even) .roadmap-right { order: 1; text-align: right; }
+
+  .roadmap-dot {
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 3px solid var(--bg);
+    box-shadow: 0 0 0 1px var(--accent);
+    margin-top: 0.3rem;
+  }
+
+  .roadmap-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1.25rem 1.5rem;
+  }
+
+  .roadmap-phase {
+    font-size: 0.6rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 0.3rem;
+  }
+
+  .roadmap-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 700;
+    margin-bottom: 0.4rem;
+  }
+
+  .roadmap-desc {
+    font-size: 0.72rem;
+    color: var(--muted);
+    line-height: 1.7;
+  }
+
+  /* ── METRICS ── */
+  .metrics-section {
+    padding: 6rem 3rem;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  .metrics-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.5rem;
+    margin-top: 3rem;
+  }
+
+  .metric-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 2rem;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .metric-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+  }
+
+  .metric-num {
+    font-family: 'Syne', sans-serif;
+    font-size: 3rem;
+    font-weight: 800;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    line-height: 1.1;
+  }
+
+  .metric-label {
+    font-size: 0.7rem;
+    color: var(--muted);
+    margin-top: 0.75rem;
+    line-height: 1.5;
+    letter-spacing: 0.05em;
+  }
+
+  /* ── REPORT ── */
+  .report-section {
+    padding: 6rem 3rem;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  .report-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 2.5rem;
+    margin-top: 2rem;
+    font-size: 0.78rem;
+    color: var(--muted);
+    line-height: 1.9;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .report-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent3), var(--accent), var(--accent2));
+  }
+
+  .report-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2rem;
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .report-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .report-badge {
+    padding: 0.3rem 0.75rem;
+    background: rgba(0,255,157,0.1);
+    border: 1px solid var(--accent3);
+    border-radius: 100px;
+    font-size: 0.6rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--accent3);
+  }
+
+  .report-data {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.5rem;
+    margin: 1.5rem 0;
+  }
+
+  .report-field {
+    background: var(--bg);
+    border: 1px solid rgba(0,229,255,0.08);
+    border-radius: 6px;
+    padding: 1rem;
+  }
+
+  .report-field-label {
+    font-size: 0.6rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 0.4rem;
+  }
+
+  .report-field-val {
+    font-family: 'Syne', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  /* ── FOOTER ── */
+  footer {
+    padding: 3rem;
+    text-align: center;
+    border-top: 1px solid var(--border);
+    font-size: 0.7rem;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+  }
+
+  footer strong { color: var(--accent); }
+
+  /* ── SCROLL REVEAL ── */
+  .reveal {
+    opacity: 0;
+    transform: translateY(30px);
+    transition: opacity 0.7s ease, transform 0.7s ease;
+  }
+
+  .reveal.visible {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 768px) {
+    nav { padding: 1rem; }
+    .nav-links { display: none; }
+    section, .machine-section, .specs-section, .metrics-section, .report-section { padding: 4rem 1.5rem; }
+    .monitor-section { padding: 4rem 1.5rem; }
+    .machine-flow { grid-template-columns: 1fr; }
+    .flow-arrow { transform: rotate(90deg); }
+    .specs-grid { grid-template-columns: 1fr; }
+    .monitor-grid { grid-template-columns: repeat(2, 1fr); }
+    .apps-grid { grid-template-columns: 1fr; }
+    .metrics-row { grid-template-columns: 1fr; }
+    .roadmap::before { left: 20px; }
+    .roadmap-item { grid-template-columns: 40px 1fr; }
+    .roadmap-item .roadmap-right { display: none; }
+    .roadmap-item:nth-child(even) .roadmap-left { order: 2; }
+    .roadmap-item:nth-child(even) .roadmap-right { display: none; }
+    .report-data { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">SPMI</div>
+  <ul class="nav-links">
+    <li><a href="#objectiu">Objectiu</a></li>
+    <li><a href="#funcionament">Funcionament</a></li>
+    <li><a href="#tecnologies">Tecnologies</a></li>
+    <li><a href="#aplicacions">Aplicacions</a></li>
+    <li><a href="#seguiment">Seguiment</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-grid"></div>
+  <div class="orb1 hero-orb"></div>
+  <div class="orb2 hero-orb"></div>
+  <div class="hero-content">
+    <div class="hero-badge">▸ RA6 — Projecte de Transformació Digital</div>
+    <h1>Sintetitzador<br><span>Programable</span><br>de Mescles</h1>
+    <p class="hero-sub">Sintetitzador Programable de Mescles Intel·ligents — SPMI</p>
+    <p class="hero-desc">
+      Sistema tancat d'alta precisió que integra sensors avançats, modelatge químic
+      i automatització intel·ligent per crear compostos personalitzats de manera
+      ràpida, precisa i completament reproductible.
+    </p>
+    <div class="hero-ctas">
+      <a href="#objectiu" class="btn-primary">Explorar el projecte</a>
+      <a href="#seguiment" class="btn-outline">Veure seguiment</a>
+    </div>
+    <div class="hero-stats">
+      <div class="stat">
+        <div class="stat-val">±0.01%</div>
+        <div class="stat-label">Precisió de mescla</div>
+      </div>
+      <div class="stat">
+        <div class="stat-val">−70%</div>
+        <div class="stat-label">Temps de desenvolupament</div>
+      </div>
+      <div class="stat">
+        <div class="stat-val">100%</div>
+        <div class="stat-label">Reproductibilitat</div>
+      </div>
+      <div class="stat">
+        <div class="stat-val">4</div>
+        <div class="stat-label">Sectors industrials</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- OBJECTIU -->
+<section id="objectiu" class="reveal">
+  <div class="section-label">// 01 — Objectiu del projecte</div>
+  <h2 class="section-title">Definició de<br>l'estratègia de digitalització</h2>
+  <p class="section-body">
+    L'objectiu del SPMI és eliminar la dependència de mètodes d'assaig i error en la
+    formulació de compostos, substituint els sistemes tradicionals separats per un únic
+    dispositiu integrat que combina mesura, càlcul i execució en temps real.
+    <br><br>
+    La digitalització es centra en tres eixos: <strong style="color:var(--accent)">automatització del procés</strong>,
+    <strong style="color:var(--accent2)">gestió intel·ligent de dades</strong> i
+    <strong style="color:var(--accent3)">traçabilitat total</strong> de cada formulació produïda.
+  </p>
+</section>
+
+<div class="divider"></div>
+
+<!-- FUNCIONAMENT -->
+<div class="machine-section reveal" id="funcionament">
+  <div class="section-label">// 02 — Funcionament</div>
+  <h2 class="section-title">Flux de treball del SPMI</h2>
+  <p class="section-body" style="margin-bottom:0">
+    Des de la introducció de substàncies fins a l'informe digital final, tot el procés
+    és monitorat i ajustat automàticament pel sistema.
+  </p>
+
+  <div class="machine-diagram">
+    <div class="machine-flow">
+      <div class="flow-node">
+        <span class="flow-icon">🧪</span>
+        <div class="flow-title">Entrada de substàncies</div>
+        <div class="flow-desc">Dos compartiments independents amb sensors de massa, temperatura i puresa</div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-node active">
+        <span class="flow-icon">🖥️</span>
+        <div class="flow-title">Configuració de propietats</div>
+        <div class="flow-desc">Pantalla tàctil: viscositat, densitat, pH, color, textura, conductivitat</div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-node">
+        <span class="flow-icon">🤖</span>
+        <div class="flow-title">Modelatge i càlcul</div>
+        <div class="flow-desc">Software de modelatge químic calcula proporcions, velocitat, pressió i temperatura</div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-node">
+        <span class="flow-icon">⚗️</span>
+        <div class="flow-title">Cambra de mescla</div>
+        <div class="flow-desc">Agitador magnètic variable + microinjeccions controlades amb monitoratge en temps real</div>
+      </div>
+    </div>
+    <div style="display:flex;justify-content:center;margin-top:1rem;">
+      <div class="flow-arrow" style="transform:rotate(90deg)">↓</div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr auto 1fr;gap:1rem;align-items:center;margin-top:1rem">
+      <div></div>
+      <div class="flow-node" style="min-width:220px;border-color:var(--accent3)">
+        <span class="flow-icon">📊</span>
+        <div class="flow-title">Informe digital</div>
+        <div class="flow-desc">Proporcions, condicions, resultats i codi de reproducció de la fórmula</div>
+      </div>
+      <div class="flow-arrow" style="transform:scaleX(-1)">←</div>
+      <div class="flow-node">
+        <span class="flow-icon">🧊</span>
+        <div class="flow-title">Recipient estèril</div>
+        <div class="flow-desc">Alliberament garantint homogeneïtat i estabilitat del compost final</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<!-- MONITOR EN TEMPS REAL -->
+<div class="monitor-section reveal">
+  <div class="monitor-inner">
+    <div class="section-label">// 02.1 — Sensors en temps real</div>
+    <h2 class="section-title">Monitoratge continu<br>dels paràmetres</h2>
+    <div class="monitor-grid">
+      <div class="sensor-card">
+        <div class="sensor-label">Temperatura</div>
+        <div class="sensor-value" id="s-temp">37.4</div>
+        <div class="sensor-unit">°C</div>
+        <div class="sensor-bar"><div class="sensor-fill" style="width:74%"></div></div>
+        <div class="sensor-status"><span class="status-dot"></span>ACTIU</div>
+      </div>
+      <div class="sensor-card">
+        <div class="sensor-label">Pressió</div>
+        <div class="sensor-value" id="s-pres">1.02</div>
+        <div class="sensor-unit">atm</div>
+        <div class="sensor-bar"><div class="sensor-fill" style="width:51%"></div></div>
+        <div class="sensor-status"><span class="status-dot"></span>ACTIU</div>
+      </div>
+      <div class="sensor-card">
+        <div class="sensor-label">Viscositat</div>
+        <div class="sensor-value" id="s-visc">248</div>
+        <div class="sensor-unit">mPa·s</div>
+        <div class="sensor-bar"><div class="sensor-fill" style="width:62%"></div></div>
+        <div class="sensor-status"><span class="status-dot"></span>ACTIU</div>
+      </div>
+      <div class="sensor-card">
+        <div class="sensor-label">Nivell pH</div>
+        <div class="sensor-value" id="s-ph">7.2</div>
+        <div class="sensor-unit">pH</div>
+        <div class="sensor-bar"><div class="sensor-fill" style="width:58%"></div></div>
+        <div class="sensor-status"><span class="status-dot"></span>ACTIU</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TECNOLOGIES -->
+<section id="tecnologies" class="reveal">
+  <div class="section-label">// 03 — Tecnologies (TDH's)</div>
+  <h2 class="section-title">Tecnologies implementades</h2>
+  <div class="features-grid">
+    <div class="feature-card">
+      <div class="feature-num">01</div>
+      <span class="feature-icon">🧠</span>
+      <div class="feature-title">Intel·ligència Artificial</div>
+      <div class="feature-text">Models predictius de modelatge químic que calculen les proporcions i condicions òptimes a partir de les propietats finals desitjades. Aprenentatge continu de cada fórmula executada.</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-num">02</div>
+      <span class="feature-icon">📡</span>
+      <div class="feature-title">IoT & Sensors Avançats</div>
+      <div class="feature-text">Xarxa de sensors de massa, temperatura, puresa, viscositat, pH i conductivitat que transmeten dades en temps real al nucli de processament central del SPMI.</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-num">03</div>
+      <span class="feature-icon">☁️</span>
+      <div class="feature-title">Solució Cloud + LIMS</div>
+      <div class="feature-text">Emmagatzematge de totes les fórmules i informes al núvol. Integració amb sistemes LIMS per a gestió de laboratori, traçabilitat i compliment normatiu (ISO, GMP).</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-num">04</div>
+      <span class="feature-icon">📊</span>
+      <div class="feature-title">Big Data & Analítica</div>
+      <div class="feature-text">Processament massiu de dades de cada síntesi per identificar patrons, optimitzar processos i generar models predictius que milloren la qualitat amb cada producció.</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-num">05</div>
+      <span class="feature-icon">🖥️</span>
+      <div class="feature-title">Interfície HMI tàctil</div>
+      <div class="feature-text">Pantalla tàctil d'alta resolució amb interfície intuïtiva. Configuració de fins a 8 propietats finals simultànies. Compatible amb perfils d'usuari i autenticació multirol.</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-num">06</div>
+      <span class="feature-icon">🔒</span>
+      <div class="feature-title">Sistema tancat d'alta seguretat</div>
+      <div class="feature-text">Entorn hermètic que elimina l'exposició manual a substàncies potencialment perilloses. Sensors de detecció de fuites, protocols d'aturada d'emergència i purga automàtica.</div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- SPECS -->
+<div class="specs-section reveal">
+  <div class="section-label">// 03.1 — Especificacions tècniques</div>
+  <h2 class="section-title">Paràmetres del sistema</h2>
+  <div class="specs-grid">
+    <div class="specs-panel">
+      <div class="specs-header">⚙️ Hardware</div>
+      <div class="specs-row"><span class="specs-key">Cambra de mescla</span><span class="specs-val">500 mL – 5 L</span></div>
+      <div class="specs-row"><span class="specs-key">Agitador magnètic</span><span class="specs-val">0 – 3000 RPM</span></div>
+      <div class="specs-row"><span class="specs-key">Control de temperatura</span><span class="specs-val">−20°C a +200°C</span></div>
+      <div class="specs-row"><span class="specs-key">Control de pressió</span><span class="specs-val">0.1 – 10 atm</span></div>
+      <div class="specs-row"><span class="specs-key">Precisió en massa</span><span class="specs-val">±0.01 g</span></div>
+      <div class="specs-row"><span class="specs-key">Microinjeccions</span><span class="specs-val">Resolució 0.1 mL</span></div>
+    </div>
+    <div class="specs-panel">
+      <div class="specs-header">💻 Software</div>
+      <div class="specs-row"><span class="specs-key">Modelatge químic</span><span class="specs-val">ML + DFT</span></div>
+      <div class="specs-row"><span class="specs-key">Emmagatzematge</span><span class="specs-val">Cloud privat (AES-256)</span></div>
+      <div class="specs-row"><span class="specs-key">Integració ERP/LIMS</span><span class="specs-val">API REST + HL7</span></div>
+      <div class="specs-row"><span class="specs-key">Sistema operatiu</span><span class="specs-val">Linux embegut</span></div>
+      <div class="specs-row"><span class="specs-key">Actualitzacions</span><span class="specs-val">OTA remotes</span></div>
+      <div class="specs-row"><span class="specs-key">Exportació d'informes</span><span class="specs-val">PDF / CSV / JSON</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- APLICACIONS -->
+<section id="aplicacions" class="reveal">
+  <div class="section-label">// 04 — Sectors d'aplicació</div>
+  <h2 class="section-title">Indústries transformades<br>pel SPMI</h2>
+  <div class="apps-grid">
+    <div class="app-card">
+      <div class="app-emoji">💊</div>
+      <div>
+        <div class="app-industry">Indústria Farmacèutica</div>
+        <div class="app-desc">Formulació precisa de principis actius i excipients. Reproductibilitat garantida per a lots clínics. Compliment de normatives GMP i FDA amb traçabilitat total de cada bàtega.</div>
+      </div>
+    </div>
+    <div class="app-card">
+      <div class="app-emoji">✨</div>
+      <div>
+        <div class="app-industry">Cosmètica & Cura Personal</div>
+        <div class="app-desc">Desenvolupament àgil de noves textures, consistències i actius cosmètics. Personalització massiva de formulacions per a productes diferenciats amb temps de llançament reduïts.</div>
+      </div>
+    </div>
+    <div class="app-card">
+      <div class="app-emoji">🍽️</div>
+      <div>
+        <div class="app-industry">Indústria Alimentària</div>
+        <div class="app-desc">Creació de nous ingredients funcionals, additius i texturitzants. Control precís de pH, viscositat i estabilitat per a productes que compleixin normatives sanitàries i de seguretat alimentària.</div>
+      </div>
+    </div>
+    <div class="app-card">
+      <div class="app-emoji">🔩</div>
+      <div>
+        <div class="app-industry">Materials Avançats</div>
+        <div class="app-desc">Síntesi de polímers d'altes prestacions, adhesius industrials i compostos amb propietats mecàniques o conductores específiques per a aplicacions aeroespacials, electròniques o de construcció.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- COMPARACIÓ -->
+<section class="reveal">
+  <div class="section-label">// 04.1 — Comparació tecnològica</div>
+  <h2 class="section-title">SPMI vs. sistemes tradicionals</h2>
+  <table class="comparison-table" style="background:var(--surface);border-radius:8px;overflow:hidden">
+    <thead>
+      <tr>
+        <th>Característica</th>
+        <th>Sistemes tradicionals</th>
+        <th class="col-spmi">SPMI ✦</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Precisió de mescla</td>
+        <td>Variable, dependent de l'operador</td>
+        <td class="col-spmi">±0.01% automatitzat</td>
+      </tr>
+      <tr>
+        <td>Temps de formulació</td>
+        <td>Dies o setmanes (assaig i error)</td>
+        <td class="col-spmi">Hores (primer intent)</td>
+      </tr>
+      <tr>
+        <td>Reproductibilitat</td>
+        <td>Parcial, depèn de l'experiència</td>
+        <td class="col-spmi">100% garantida</td>
+      </tr>
+      <tr>
+        <td>Traçabilitat</td>
+        <td>Manual, paper o fulls de càlcul</td>
+        <td class="col-spmi">Digital i automàtica</td>
+      </tr>
+      <tr>
+        <td>Seguretat</td>
+        <td>Exposició manual a substàncies</td>
+        <td class="col-spmi">Sistema tancat hermètic</td>
+      </tr>
+      <tr>
+        <td>Integració amb ERP/LIMS</td>
+        <td><span class="cross">✗</span> No nativa</td>
+        <td class="col-spmi"><span class="check">✓</span> API nativa</td>
+      </tr>
+      <tr>
+        <td>Aprenentatge automàtic</td>
+        <td><span class="cross">✗</span> Cap</td>
+        <td class="col-spmi"><span class="check">✓</span> IA integrada</td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- COST I IMPLANTACIÓ -->
+<section class="reveal">
+  <div class="section-label">// 05 — Avaluació econòmica</div>
+  <h2 class="section-title">Cost de la inversió<br>i àrees implicades</h2>
+  <div class="specs-grid">
+    <div class="specs-panel">
+      <div class="specs-header">💰 Inversió inicial estimada</div>
+      <div class="specs-row"><span class="specs-key">Unitat SPMI (hardware)</span><span class="specs-val">85.000 €</span></div>
+      <div class="specs-row"><span class="specs-key">Llicència software + Cloud (anual)</span><span class="specs-val">12.000 €/any</span></div>
+      <div class="specs-row"><span class="specs-key">Instal·lació i integració ERP/LIMS</span><span class="specs-val">8.500 €</span></div>
+      <div class="specs-row"><span class="specs-key">Formació del personal</span><span class="specs-val">3.200 €</span></div>
+      <div class="specs-row"><span class="specs-key">Manteniment anual preventiu</span><span class="specs-val">4.500 €/any</span></div>
+      <div class="specs-row" style="border-top:1px solid var(--border)"><span class="specs-key" style="color:var(--accent);font-weight:700">TOTAL PRIMER ANY</span><span class="specs-val" style="font-size:1rem">113.200 €</span></div>
+    </div>
+    <div class="specs-panel">
+      <div class="specs-header">👥 Recursos humans i formació</div>
+      <div class="specs-row"><span class="specs-key">Tècnic de laboratori (operador SPMI)</span><span class="specs-val">Formació 40h</span></div>
+      <div class="specs-row"><span class="specs-key">Responsable de dades / Data Scientist</span><span class="specs-val">Nou perfil</span></div>
+      <div class="specs-row"><span class="specs-key">Administrador de sistemes cloud</span><span class="specs-val">Nou perfil</span></div>
+      <div class="specs-row"><span class="specs-key">Equip de I+D</span><span class="specs-val">Formació 20h</span></div>
+      <div class="specs-row"><span class="specs-key">Àrees implicades</span><span class="specs-val">Lab · IT · Producció · Qualitat</span></div>
+      <div class="specs-row"><span class="specs-key">ROI estimat</span><span class="specs-val">18 – 24 mesos</span></div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- MÉTRIQUES -->
+<div class="metrics-section reveal">
+  <div class="section-label">// 06 — Beneficis quantificats</div>
+  <h2 class="section-title">Impacte de la transformació</h2>
+  <div class="metrics-row">
+    <div class="metric-card">
+      <div class="metric-num">−70%</div>
+      <div class="metric-label">Reducció del temps de desenvolupament de noves formulacions</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-num">−45%</div>
+      <div class="metric-label">Reducció del malbaratament de matèries primeres per errors de mescla</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-num">×3</div>
+      <div class="metric-label">Augment de la capacitat de producció de nous compostos per trimestre</div>
+    </div>
+  </div>
+</div>
+
+<!-- SEGUIMENT -->
+<section id="seguiment" class="reveal">
+  <div class="section-label">// 07 — Documents de seguiment</div>
+  <h2 class="section-title">Planificació i<br>seguiment de la millora</h2>
+
+  <div class="roadmap">
+    <div class="roadmap-item">
+      <div class="roadmap-card roadmap-left">
+        <div class="roadmap-phase">Fase 1 — Gen 2025</div>
+        <div class="roadmap-title">Definició del projecte i recerca</div>
+        <div class="roadmap-desc">Formació de grups, definició de l'objectiu estratègic, anàlisi de viabilitat i planificació del projecte SPMI.</div>
+      </div>
+      <div class="roadmap-dot"></div>
+      <div class="roadmap-right"></div>
+    </div>
+    <div class="roadmap-item">
+      <div class="roadmap-card roadmap-left"></div>
+      <div class="roadmap-dot"></div>
+      <div class="roadmap-card roadmap-right">
+        <div class="roadmap-phase">Fase 2 — Feb 2025</div>
+        <div class="roadmap-title">Avaluació de l'estat actual</div>
+        <div class="roadmap-desc">Anàlisi dels sistemes actuals (agitadors, reactors), cost de la inversió, àrees implicades i perfils humans necessaris.</div>
+      </div>
+    </div>
+    <div class="roadmap-item">
+      <div class="roadmap-card roadmap-left">
+        <div class="roadmap-phase">Fase 3 — Mar 2025</div>
+        <div class="roadmap-title">Implantació de tecnologies</div>
+        <div class="roadmap-desc">Integració del hardware SPMI, connexió amb LIMS i ERP, configuració del cloud i posada en marxa del software de modelatge.</div>
+      </div>
+      <div class="roadmap-dot"></div>
+      <div class="roadmap-right"></div>
+    </div>
+    <div class="roadmap-item">
+      <div class="roadmap-card roadmap-left"></div>
+      <div class="roadmap-dot"></div>
+      <div class="roadmap-card roadmap-right">
+        <div class="roadmap-phase">Fase 4 — Abr–Mai 2025</div>
+        <div class="roadmap-title">Seguiment i presentació</div>
+        <div class="roadmap-desc">Recollida de KPIs, análisi de millores, lliurament de la pàgina web i presentació i defensa del projecte davant el professorat.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- INFORME DIGITAL -->
+<div class="report-section reveal">
+  <div class="section-label">// 07.1 — Exemple d'informe digital</div>
+  <h2 class="section-title">Informe de síntesi generat<br>automàticament</h2>
+  <div class="report-card">
+    <div class="report-header">
+      <div class="report-title">Informe SPMI-2025-0042 — Formulació actiu farmacèutic</div>
+      <div class="report-badge">✓ Completat</div>
+    </div>
+    <div class="report-data">
+      <div class="report-field">
+        <div class="report-field-label">Substància A</div>
+        <div class="report-field-val">Polímer PVA</div>
+      </div>
+      <div class="report-field">
+        <div class="report-field-label">Substància B</div>
+        <div class="report-field-val">Additiu X-47</div>
+      </div>
+      <div class="report-field">
+        <div class="report-field-label">Proporció final</div>
+        <div class="report-field-val">73.2% / 26.8%</div>
+      </div>
+      <div class="report-field">
+        <div class="report-field-label">Temperatura aplicada</div>
+        <div class="report-field-val">58.4 °C</div>
+      </div>
+      <div class="report-field">
+        <div class="report-field-label">Velocitat agitació</div>
+        <div class="report-field-val">1200 RPM</div>
+      </div>
+      <div class="report-field">
+        <div class="report-field-label">pH resultant</div>
+        <div class="report-field-val">7.18</div>
+      </div>
+      <div class="report-field">
+        <div class="report-field-label">Viscositat final</div>
+        <div class="report-field-val">248 mPa·s</div>
+      </div>
+      <div class="report-field">
+        <div class="report-field-label">Durada del procés</div>
+        <div class="report-field-val">34 min</div>
+      </div>
+      <div class="report-field">
+        <div class="report-field-label">ID de reproducció</div>
+        <div class="report-field-val">FORMULA-42</div>
+      </div>
+    </div>
+    <p style="font-size:0.75rem;color:var(--muted);line-height:1.8;border-top:1px solid var(--border);padding-top:1.5rem">
+      ✦ Aquest informe ha estat generat automàticament pel sistema SPMI al finalitzar el procés de síntesi.
+      Tots els paràmetres han estat monitorats en temps real i es troben dins del rang de tolerància sol·licitat.
+      La fórmula pot ser reproduïda exactament en qualsevol unitat SPMI connectada al núvol utilitzant l'ID de reproducció.
+      Emmagatzemat al sistema LIMS cloud · Exportat en PDF + JSON · Signat digitalment.
+    </p>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <p style="margin-bottom:0.5rem">
+    <strong>SPMI</strong> — Sintetitzador Programable de Mescles Intel·ligents
+  </p>
+  <p>
+    <strong>RA6</strong> — 1665 Digitalització Aplicada als Sectors Productius · Curs 2025–26
+  </p>
+</footer>
+
+<script>
+  // Scroll reveal
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.classList.add('visible');
+      }
+    });
+  }, { threshold: 0.1 });
+
+  document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+  // Live sensor simulation
+  function randomIn(min, max, dec = 1) {
+    return (Math.random() * (max - min) + min).toFixed(dec);
+  }
+
+  setInterval(() => {
+    document.getElementById('s-temp').textContent = randomIn(36, 39, 1);
+    document.getElementById('s-pres').textContent = randomIn(0.98, 1.06, 2);
+    document.getElementById('s-visc').textContent = randomIn(240, 260, 0);
+    document.getElementById('s-ph').textContent = randomIn(7.0, 7.4, 1);
+  }, 2500);
+</script>
+</body>
+</html>
